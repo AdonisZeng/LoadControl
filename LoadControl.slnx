@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="LoadControl.Core/LoadControl.Core.csproj" />
+  <Project Path="LoadControl.csproj" />
+  <Project Path="LoadControl.Simulator/LoadControl.Simulator.csproj" />
+</Solution>

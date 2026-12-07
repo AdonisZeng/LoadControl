@@ -1,0 +1,74 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>LoadControl</RootNamespace>
+    <!-- 版本号与 GitHub 发布标签保持一致，在线更新按它判断是否需要升级 -->
+    <Version>1.0.0</Version>
+    <!-- exe 在资源管理器、任务栏固定项中显示的图标 -->
+    <ApplicationIcon>ico\ICO.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      ApplicationIcon 只写入 exe 的资源节，WinForms 窗体不会自动继承，
+      内嵌同一份 ico 供 Form1 运行时加载标题栏/任务栏图标；
+      内嵌而非复制到输出目录，单文件发布时也能取到。
+    -->
+    <EmbeddedResource Include="ico\ICO.ico" LogicalName="LoadControl.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      本项目位于解决方案根目录，SDK 默认的通配符会把子项目目录（含其 obj 产物）一并纳入编译，
+      导致程序集特性重复与类型找不到，这里显式排除。
+    -->
+    <Compile Remove="LoadControl.Core\**" />
+    <Compile Remove="LoadControl.Simulator\**" />
+    <EmbeddedResource Remove="LoadControl.Core\**" />
+    <EmbeddedResource Remove="LoadControl.Simulator\**" />
+    <None Remove="LoadControl.Core\**" />
+    <None Remove="LoadControl.Simulator\**" />
+  </ItemGroup>
+
+  <!--
+    Release 发布配置为自包含单文件：目标电脑无需安装 .NET 10 桌面运行时即可直接运行 exe。
+    仅在 Release 生效，避免 Debug 构建被 RID 限定并拖慢增量编译。
+    压缩单文件可显著减小体积（约 150MB 运行时打包），代价是首次启动需解压到临时目录。
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <!--
+    让 Release 生成结束后自动跑一次 publish，这样 VS 里按 F6 或执行 dotnet build -c Release
+    就能直接在 publish 目录拿到可分发的单文件 exe，不必再单独敲 dotnet publish。
+    NoBuild 复用刚编译出的产物；AutoPublishRunning 与 _IsPublishing 避免
+    Publish → Build → Publish 的无限回环。
+  -->
+  <Target Name="AutoPublishOnRelease" AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Release' and '$(_IsPublishing)' != 'true' and '$(AutoPublishRunning)' != 'true'">
+    <Message Importance="normal" Text="Release 生成完成，正在打包单文件 exe…" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)"
+             Targets="Publish"
+             Properties="Configuration=$(Configuration);NoBuild=true;AutoPublishRunning=true" />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="System.IO.Ports" Version="11.0.0" />
+    <!-- 通过 WMI 读取 PnP 设备描述，用于识别 CH340/FTDI 等 USB 转串口芯片类型 -->
+    <PackageReference Include="System.Management" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="LoadControl.Core\LoadControl.Core.csproj" />
+  </ItemGroup>
+
+</Project>

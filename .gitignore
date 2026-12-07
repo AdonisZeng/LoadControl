@@ -1,0 +1,19 @@
+# Visual Studio 状态与用户级文件
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# 编译产物
+bin/
+obj/
+publish/
+
+# 运行期文件
+logs/
+*.log
+
+# 系统生成文件
+Thumbs.db
+Desktop.ini
